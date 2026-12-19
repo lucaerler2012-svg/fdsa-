@@ -5,7 +5,6 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
 import net.minecraft.world.item.Items;
@@ -80,27 +79,4 @@ public class CrystalAutoBoom implements ClientModInitializer {
             List<EndCrystal> found = mc.level.getEntitiesOfClass(EndCrystal.class, new AABB(p.pos()));
             for (EndCrystal crystal : found) {
                 if (handled.add(crystal.getId())) {
-                    if (queue.size() < config.maxQueue) queue.add(crystal);
-                    it.remove();
-                    break;
-                }
-            }
-        }
-        if (handled.size() > 256) handled.clear();
-
-        // 2) Hoechstens EIN Schlag pro Intervall
-        if (cooldown > 0 || mc.screen != null) return;
-
-        EndCrystal target;
-        while ((target = queue.poll()) != null) {
-            if (target.isRemoved()) continue;
-            double maxDist = mc.player.entityInteractionRange();
-            if (target.getBoundingBox().distanceToSqr(mc.player.getEyePosition()) > maxDist * maxDist) continue;
-
-            mc.gameMode.attack(mc.player, target);
-            mc.player.swing(InteractionHand.MAIN_HAND);
-            cooldown = config.attackDelayTicks;
-            break;
-        }
-    }
-}
+                    if (queue.size()
