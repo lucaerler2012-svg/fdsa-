@@ -3,8 +3,6 @@ package de.crystalautoboom;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -16,7 +14,7 @@ import java.util.concurrent.ThreadLocalRandom;
 public class Puncher {
     private static final int MAX_WAIT_TICKS = 20;
     private static final int REMEMBER_TICKS = 40;
-    private static final int MIN_AGE = 2;
+    private static final int MIN_AGE = 1;
 
     private static class Entry {
         final EndCrystal crystal;
@@ -60,7 +58,10 @@ public class Puncher {
         while (it.hasNext()) {
             Entry e = it.next();
             e.age++;
-            if (e.crystal.isRemoved() || e.age > MAX_WAIT_TICKS) {
+            if (e.crystal.isRemoved()) {
+                it.remove();
+            } else if (e.age > MAX_WAIT_TICKS) {
+                CrystalAutoBoom.LOGGER.info("Kristall {} nicht in Reichweite, aufgegeben", e.crystal.getId());
                 it.remove();
             }
         }
@@ -72,8 +73,9 @@ public class Puncher {
             return;
         }
         for (Entry e : queue) {
-            if (e.age >= MIN_AGE && isAimedAt(mc.player, e.crystal)) {
+            if (e.age >= MIN_AGE && inRange(mc.player, e.crystal)) {
                 mc.gameMode.attack(mc.player, e.crystal);
+                CrystalAutoBoom.LOGGER.info("Schlag auf Kristall {}", e.crystal.getId());
                 queue.remove(e);
                 cooldown = config.attackDelayTicks + ThreadLocalRandom.current().nextInt(2);
                 return;
@@ -86,11 +88,9 @@ public class Puncher {
         return p.containerMenu == p.inventoryMenu;
     }
 
-    private boolean isAimedAt(Player p, EndCrystal target) {
-        Vec3 eye = p.getEyePosition();
+    private boolean inRange(Player p, EndCrystal target) {
         double range = p.entityInteractionRange();
-        Vec3 end = eye.add(p.getLookAngle().scale(range));
-        AABB box = target.getBoundingBox();
-        return box.contains(eye) || box.clip(eye, end).isPresent();
+        double distSq = target.getBoundingBox().distanceToSqr(p.getEyePosition());
+        return range * range >= distSq;
     }
 }
